@@ -197,16 +197,16 @@ SELECT s.[SalonId],
        CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
             THEN LTRIM(RTRIM(s.[Email]))
             ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
-       LTRIM(RTRIM(s.[SalonName])) + '123',
+       REPLACE(LEFT(REPLACE(LTRIM(RTRIM(s.[SalonName])), 'The ', ''), 8), ' ', '') + '@' + CAST((100 + s.[SalonId] * 101) AS NVARCHAR(20)),
        s.[OwnerName]
 FROM [dbo].[Salon] s
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
 
 UPDATE sa
-SET sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123'
+SET sa.[Password] = REPLACE(LEFT(REPLACE(LTRIM(RTRIM(s.[SalonName])), 'The ', ''), 8), ' ', '') + '@' + CAST((100 + s.[SalonId] * 101) AS NVARCHAR(20))
 FROM [dbo].[SalonAdmins] sa
 INNER JOIN [dbo].[Salon] s ON sa.[SalonId] = s.[SalonId]
-WHERE sa.[Password] = 'salon123';
+WHERE sa.[Password] = 'salon123' OR sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123';
 ";
                         using (SqlCommand cmd = new SqlCommand(sql, con))
                         {
@@ -531,7 +531,7 @@ WHERE sa.[Password] = 'salon123';
 
                     int newSalonId = Convert.ToInt32(inserted);
                     string adminEmail = !string.IsNullOrEmpty(email) ? email.Trim() : ("salon" + newSalonId + "@stylio.com");
-                    string defaultPwd = (salonName != null ? salonName.Trim() : ("Salon" + newSalonId)) + "123";
+                    string defaultPwd = GenerateUniqueSalonPassword(salonName, newSalonId);
 
                     string adminSql = @"
 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'SalonAdmins')
@@ -1648,6 +1648,32 @@ END";
         // SALON-WISE ADMIN PANEL METHODS (Scoped strictly by SalonId)
         // =========================================================================
 
+        public static string GenerateUniqueSalonPassword(string salonName, int salonId)
+        {
+            string raw = (salonName ?? "Salon").Trim();
+            if (raw.StartsWith("The ", StringComparison.OrdinalIgnoreCase))
+            {
+                raw = raw.Substring(4).Trim();
+            }
+            string clean = new string(raw.Where(char.IsLetterOrDigit).ToArray());
+            if (string.IsNullOrEmpty(clean)) clean = "Salon";
+            if (clean.Length > 10) clean = clean.Substring(0, 10);
+            return clean + "@" + (100 + salonId * 101);
+        }
+
+        public static string GetSalonAdminPasswordBySalonName(string salonName)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(
+                "SELECT TOP 1 sa.Password FROM [dbo].[SalonAdmins] sa INNER JOIN [dbo].[Salon] s ON sa.SalonId = s.SalonId WHERE LOWER(s.SalonName) = LOWER(@name)", con))
+            {
+                cmd.Parameters.AddWithValue("@name", salonName);
+                con.Open();
+                object res = cmd.ExecuteScalar();
+                return res != null ? res.ToString() : "";
+            }
+        }
+
         public static void SyncSalonAdmins()
         {
             using (SqlConnection con = new SqlConnection(connectionString))
@@ -1660,16 +1686,16 @@ BEGIN
            CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
                 THEN LTRIM(RTRIM(s.[Email]))
                 ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
-           LTRIM(RTRIM(s.[SalonName])) + '123',
+           REPLACE(LEFT(REPLACE(LTRIM(RTRIM(s.[SalonName])), 'The ', ''), 8), ' ', '') + '@' + CAST((100 + s.[SalonId] * 101) AS NVARCHAR(20)),
            s.[OwnerName]
     FROM [dbo].[Salon] s
     WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
 
     UPDATE sa
-    SET sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123'
+    SET sa.[Password] = REPLACE(LEFT(REPLACE(LTRIM(RTRIM(s.[SalonName])), 'The ', ''), 8), ' ', '') + '@' + CAST((100 + s.[SalonId] * 101) AS NVARCHAR(20))
     FROM [dbo].[SalonAdmins] sa
     INNER JOIN [dbo].[Salon] s ON sa.[SalonId] = s.[SalonId]
-    WHERE sa.[Password] = 'salon123';
+    WHERE sa.[Password] = 'salon123' OR sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123';
 END";
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
@@ -2000,7 +2026,7 @@ WHERE ReviewId = @rid
             DataTable dt = new DataTable();
             using (SqlConnection con = new SqlConnection(connectionString))
             using (SqlDataAdapter da = new SqlDataAdapter(
-                "SELECT s.SalonId, s.SalonName, sa.Email, sa.OwnerName " +
+                "SELECT s.SalonId, s.SalonName, sa.Email, sa.OwnerName, sa.Password " +
                 "FROM [dbo].[SalonAdmins] sa INNER JOIN [dbo].[Salon] s ON sa.SalonId = s.SalonId ORDER BY s.SalonId", con))
             {
                 da.Fill(dt);

@@ -49,11 +49,11 @@
                     OnClick="btnLogin_Click" ValidationGroup="SalonLogin" />
 
                 <asp:Panel ID="pnlHintBox" runat="server" CssClass="salon-login-hint-box">
-                    <asp:Label ID="lblHintTitle" runat="server" CssClass="salon-login-hint-title" Text="Salon Owner Accounts (Default Password: &lt;Salon Name&gt;123)" />
+                    <asp:Label ID="lblHintTitle" runat="server" CssClass="salon-login-hint-title" Text="Salon Owner Accounts (Unique Password Per Salon)" />
                     <asp:Repeater ID="rptSalonHints" runat="server">
                         <ItemTemplate>
                             <asp:Label ID="lblHintItem" runat="server" CssClass="salon-login-hint-item"
-                                Text='<%# "ID: " + Eval("SalonName") + " (or #" + Eval("SalonId") + ") | Pwd: " + Eval("SalonName") + "123" %>' />
+                                Text='<%# "ID: " + Eval("SalonName") + " (#" + Eval("SalonId") + ") | Pwd: " + Eval("Password") %>' />
                         </ItemTemplate>
                     </asp:Repeater>
                 </asp:Panel>

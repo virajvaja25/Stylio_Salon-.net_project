@@ -86,9 +86,10 @@ namespace Stylio_Salon
 
                 if (saved)
                 {
+                    string generatedPwd = Db.GetSalonAdminPasswordBySalonName(salonName);
                     ShowMessage("Salon '" + Server.HtmlEncode(salonName) + "' added! Auto-created Salon Owner Login — ID: " +
                         Server.HtmlEncode(salonName) + " (or " + Server.HtmlEncode(email) + ") | Password: " +
-                        Server.HtmlEncode(salonName + "123"), true);
+                        Server.HtmlEncode(generatedPwd), true);
 
                     // Clear inputs
                     txtOwnerName.Text = "";
