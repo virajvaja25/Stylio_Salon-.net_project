@@ -1,0 +1,229 @@
+/* Salon-Wise Admin Panel supplementary styles (preserves Styles/Admin.css & Styles/Site.css) */
+
+.salon-admin-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 14px;
+    background-color: #f3e8d8;
+    color: #8c6239;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.salon-topbar-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.salon-topbar-salon-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #241608;
+}
+
+.salon-topbar-subtitle {
+    font-size: 12px;
+    color: #7c6b5a;
+}
+
+.salon-profile-preview-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 22px;
+    background-color: #fbf7f2;
+    border: 1px solid #eadfd2;
+    border-radius: 12px;
+    margin-bottom: 22px;
+}
+
+.salon-profile-preview-img {
+    width: 140px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #dfd2c3;
+    flex-shrink: 0;
+}
+
+.salon-profile-preview-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.salon-profile-preview-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #241608;
+}
+
+.salon-profile-preview-sub {
+    font-size: 13px;
+    color: #6b5847;
+}
+
+.salon-form-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 24px 28px;
+    box-shadow: 0 2px 12px rgba(36, 22, 8, 0.06);
+    margin-bottom: 24px;
+}
+
+.salon-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.salon-form-full {
+    grid-column: 1 / -1;
+}
+
+.salon-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.salon-field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #3d2c1e;
+}
+
+.salon-field-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #dcd1c5;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #241608;
+    background-color: #fffdfa;
+    box-sizing: border-box;
+}
+
+.salon-field-input:focus {
+    outline: none;
+    border-color: #c9a678;
+}
+
+.salon-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.salon-btn-primary {
+    background-color: #c9a678;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.salon-btn-primary:hover {
+    background-color: #b48f60;
+}
+
+.salon-btn-secondary {
+    background-color: #f3ece4;
+    color: #3d2c1e;
+    border: 1px solid #dfd2c3;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.salon-alert-success {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #c8e6c9;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.salon-alert-error {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: #fdecea;
+    color: #b71c1c;
+    border: 1px solid #f5c6cb;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.salon-login-hint-box {
+    margin-top: 18px;
+    padding: 12px 14px;
+    background-color: #fbf7f2;
+    border: 1px dashed #d7c3ab;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #5c4938;
+    line-height: 1.5;
+}
+
+.salon-login-hint-title {
+    display: block;
+    font-weight: 700;
+    color: #241608;
+    margin-bottom: 4px;
+}
+
+.salon-login-hint-item {
+    display: block;
+}
+
+.salon-service-icon-thumb {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    border-radius: 8px;
+    background-color: #fbf7f2;
+    padding: 4px;
+    border: 1px solid #ece2d6;
+}
+
+.salon-action-btn-sm {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #dcd1c5;
+    background-color: #fffdfa;
+    color: #3d2c1e;
+    margin-right: 4px;
+}
+
+.salon-action-btn-danger {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #f1c4c0;
+    background-color: #fdecea;
+    color: #b71c1c;
+}
+
+@media (max-width: 768px) {
+    .salon-form-grid {
+        grid-template-columns: 1fr;
+    }
+}

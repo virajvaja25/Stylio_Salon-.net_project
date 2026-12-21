@@ -69,6 +69,14 @@
   <ItemGroup>
     <Content Include="AboutUs.aspx" />
     <Content Include="Admin\AdminLogin.aspx" />
+    <Content Include="SalonAdmin\SalonLogin.aspx" />
+    <Content Include="SalonAdmin\SalonDashboard.aspx" />
+    <Content Include="SalonAdmin\SalonProfile.aspx" />
+    <Content Include="SalonAdmin\SalonServices.aspx" />
+    <Content Include="SalonAdmin\SalonBookings.aspx" />
+    <Content Include="SalonAdmin\SalonPayments.aspx" />
+    <Content Include="SalonAdmin\SalonReviews.aspx" />
+    <Content Include="SalonAdmin\SalonSettings.aspx" />
     <Content Include="Admin\AdminDashboard.aspx" />
     <Content Include="Admin\AdminAddUser.aspx" />
     <Content Include="Admin\AdminUsers.aspx" />
@@ -175,6 +183,7 @@
     <Content Include="Styles\Account.css" />
     <Content Include="Styles\AboutUs.css" />
     <Content Include="Styles\Admin.css" />
+    <Content Include="Styles\SalonAdmin.css" />
     <Content Include="Styles\BookAppointment.css" />
     <Content Include="Styles\MyBooking.css" />
     <Content Include="Styles\Payment.css" />
@@ -190,6 +199,62 @@
     </Compile>
     <Compile Include="Admin\AdminLogin.aspx.designer.cs">
       <DependentUpon>AdminLogin.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonLogin.aspx.cs">
+      <DependentUpon>SalonLogin.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonLogin.aspx.designer.cs">
+      <DependentUpon>SalonLogin.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonDashboard.aspx.cs">
+      <DependentUpon>SalonDashboard.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonDashboard.aspx.designer.cs">
+      <DependentUpon>SalonDashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonProfile.aspx.cs">
+      <DependentUpon>SalonProfile.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonProfile.aspx.designer.cs">
+      <DependentUpon>SalonProfile.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonServices.aspx.cs">
+      <DependentUpon>SalonServices.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonServices.aspx.designer.cs">
+      <DependentUpon>SalonServices.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonBookings.aspx.cs">
+      <DependentUpon>SalonBookings.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonBookings.aspx.designer.cs">
+      <DependentUpon>SalonBookings.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonPayments.aspx.cs">
+      <DependentUpon>SalonPayments.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonPayments.aspx.designer.cs">
+      <DependentUpon>SalonPayments.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonReviews.aspx.cs">
+      <DependentUpon>SalonReviews.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonReviews.aspx.designer.cs">
+      <DependentUpon>SalonReviews.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonSettings.aspx.cs">
+      <DependentUpon>SalonSettings.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SalonAdmin\SalonSettings.aspx.designer.cs">
+      <DependentUpon>SalonSettings.aspx</DependentUpon>
     </Compile>
     <Compile Include="Admin\AdminDashboard.aspx.cs">
       <DependentUpon>AdminDashboard.aspx</DependentUpon>

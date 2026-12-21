@@ -178,6 +178,29 @@ ELSE
 BEGIN
     UPDATE [dbo].[Payments] SET [PaymentMethod] = 'Cash' WHERE [PaymentMethod] <> 'Cash';
 END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SalonAdmins')
+BEGIN
+    CREATE TABLE [dbo].[SalonAdmins] (
+        [SalonAdminId] INT            IDENTITY (1, 1) NOT NULL,
+        [SalonId]      INT            NOT NULL,
+        [Email]        NVARCHAR (200) NOT NULL,
+        [Password]     NVARCHAR (200) NOT NULL,
+        [OwnerName]    NVARCHAR (200) NULL,
+        [CreatedAt]    DATETIME       DEFAULT (GETDATE()) NOT NULL,
+        CONSTRAINT [PK_SalonAdmins] PRIMARY KEY CLUSTERED ([SalonAdminId] ASC)
+    );
+END
+
+INSERT INTO [dbo].[SalonAdmins] ([SalonId], [Email], [Password], [OwnerName])
+SELECT s.[SalonId],
+       CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
+            THEN LTRIM(RTRIM(s.[Email]))
+            ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
+       'salon123',
+       s.[OwnerName]
+FROM [dbo].[Salon] s
+WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
 ";
                         using (SqlCommand cmd = new SqlCommand(sql, con))
                         {
@@ -1586,6 +1609,359 @@ END
                 cmd.Parameters.AddWithValue("@kw", "%" + keyword + "%");
                 con.Open();
                 new SqlDataAdapter(cmd).Fill(dt);
+            }
+            return dt;
+        }
+
+        // =========================================================================
+        // SALON-WISE ADMIN PANEL METHODS (Scoped strictly by SalonId)
+        // =========================================================================
+
+        public static void SyncSalonAdmins()
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'SalonAdmins')
+BEGIN
+    INSERT INTO [dbo].[SalonAdmins] ([SalonId], [Email], [Password], [OwnerName])
+    SELECT s.[SalonId],
+           CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
+                THEN LTRIM(RTRIM(s.[Email]))
+                ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
+           'salon123',
+           s.[OwnerName]
+    FROM [dbo].[Salon] s
+    WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
+END";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public static DataRow ValidateSalonAdmin(string email, string password)
+        {
+            SyncSalonAdmins();
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+SELECT TOP 1 sa.SalonAdminId, sa.SalonId, sa.Email,
+       COALESCE(NULLIF(LTRIM(RTRIM(sa.OwnerName)), ''), s.OwnerName, 'Salon Owner') AS OwnerName,
+       s.SalonName, s.SalonImage
+FROM [dbo].[SalonAdmins] sa
+INNER JOIN [dbo].[Salon] s ON sa.SalonId = s.SalonId
+WHERE (LOWER(sa.Email) = LOWER(@email) OR LOWER(ISNULL(s.Email, '')) = LOWER(@email))
+  AND sa.Password = @password";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@email", email);
+                    cmd.Parameters.AddWithValue("@password", password);
+                    con.Open();
+                    new SqlDataAdapter(cmd).Fill(dt);
+                }
+            }
+            return dt.Rows.Count > 0 ? dt.Rows[0] : null;
+        }
+
+        public static bool UpdateSalonProfile(int salonId, string salonName, string ownerName, string phone, string email, string address, string openingHour, string description, string salonImage)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                con.Open();
+                string sql = @"
+UPDATE [dbo].[Salon]
+SET SalonName = @name,
+    OwnerName = @owner,
+    PhoneNumber = @phone,
+    Email = @email,
+    Address = @address,
+    OpeningHour = @hours,
+    SalonDescription = @desc,
+    SalonImage = @img
+WHERE SalonId = @sid;
+
+UPDATE [dbo].[SalonAdmins]
+SET Email = CASE WHEN @email IS NOT NULL AND LTRIM(RTRIM(@email)) <> '' THEN LTRIM(RTRIM(@email)) ELSE Email END,
+    OwnerName = @owner
+WHERE SalonId = @sid;";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    cmd.Parameters.AddWithValue("@name", salonName);
+                    cmd.Parameters.AddWithValue("@owner", ownerName);
+                    cmd.Parameters.AddWithValue("@phone", phone);
+                    cmd.Parameters.AddWithValue("@email", email);
+                    cmd.Parameters.AddWithValue("@address", address);
+                    cmd.Parameters.AddWithValue("@hours", openingHour);
+                    cmd.Parameters.AddWithValue("@desc", description);
+                    cmd.Parameters.AddWithValue("@img", salonImage);
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static bool ChangeSalonAdminPassword(int salonId, string currentPassword, string newPassword)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = "UPDATE [dbo].[SalonAdmins] SET Password = @newPwd WHERE SalonId = @sid AND Password = @curPwd";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    cmd.Parameters.AddWithValue("@curPwd", currentPassword);
+                    cmd.Parameters.AddWithValue("@newPwd", newPassword);
+                    con.Open();
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static DataTable GetSalonServicesBySalonId(int salonId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(
+                "SELECT ServiceId, SalonId, ServiceName, Category, Price, Duration, Description, IconUrl, Status " +
+                "FROM [dbo].[Services] WHERE SalonId = @sid ORDER BY ServiceId DESC", con))
+            {
+                cmd.Parameters.AddWithValue("@sid", salonId);
+                con.Open();
+                new SqlDataAdapter(cmd).Fill(dt);
+            }
+            return dt;
+        }
+
+        public static DataRow GetServiceByIdForSalon(int serviceId, int salonId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(
+                "SELECT ServiceId, SalonId, ServiceName, Category, Price, Duration, Description, IconUrl, Status " +
+                "FROM [dbo].[Services] WHERE ServiceId = @id AND SalonId = @sid", con))
+            {
+                cmd.Parameters.AddWithValue("@id", serviceId);
+                cmd.Parameters.AddWithValue("@sid", salonId);
+                con.Open();
+                new SqlDataAdapter(cmd).Fill(dt);
+            }
+            return dt.Rows.Count > 0 ? dt.Rows[0] : null;
+        }
+
+        public static bool AddSalonService(int salonId, string serviceName, string category, decimal price, string duration, string description, string iconUrl, string status)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(
+                "INSERT INTO [dbo].[Services] (SalonId, ServiceName, Category, Price, Duration, Description, IconUrl, Status) " +
+                "VALUES (@sid, @name, @cat, @price, @dur, @desc, @icon, @status)", con))
+            {
+                cmd.Parameters.AddWithValue("@sid", salonId);
+                cmd.Parameters.AddWithValue("@name", serviceName);
+                cmd.Parameters.AddWithValue("@cat", category);
+                cmd.Parameters.AddWithValue("@price", price);
+                cmd.Parameters.AddWithValue("@dur", string.IsNullOrEmpty(duration) ? "30 Min" : duration);
+                cmd.Parameters.AddWithValue("@desc", string.IsNullOrEmpty(description) ? "" : description);
+                cmd.Parameters.AddWithValue("@icon", string.IsNullOrEmpty(iconUrl) ? "~/Images/service_icons/icon_luxurycut.svg" : iconUrl);
+                cmd.Parameters.AddWithValue("@status", string.IsNullOrEmpty(status) ? "Active" : status);
+                con.Open();
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
+        public static bool UpdateSalonService(int serviceId, int salonId, string serviceName, string category, decimal price, string duration, string description, string iconUrl, string status)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(
+                "UPDATE [dbo].[Services] SET ServiceName = @name, Category = @cat, Price = @price, Duration = @dur, Description = @desc, IconUrl = @icon, Status = @status " +
+                "WHERE ServiceId = @id AND SalonId = @sid", con))
+            {
+                cmd.Parameters.AddWithValue("@id", serviceId);
+                cmd.Parameters.AddWithValue("@sid", salonId);
+                cmd.Parameters.AddWithValue("@name", serviceName);
+                cmd.Parameters.AddWithValue("@cat", category);
+                cmd.Parameters.AddWithValue("@price", price);
+                cmd.Parameters.AddWithValue("@dur", string.IsNullOrEmpty(duration) ? "30 Min" : duration);
+                cmd.Parameters.AddWithValue("@desc", string.IsNullOrEmpty(description) ? "" : description);
+                cmd.Parameters.AddWithValue("@icon", string.IsNullOrEmpty(iconUrl) ? "~/Images/service_icons/icon_luxurycut.svg" : iconUrl);
+                cmd.Parameters.AddWithValue("@status", string.IsNullOrEmpty(status) ? "Active" : status);
+                con.Open();
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
+        public static bool DeleteSalonService(int serviceId, int salonId)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand("DELETE FROM [dbo].[Services] WHERE ServiceId = @id AND SalonId = @sid", con))
+            {
+                cmd.Parameters.AddWithValue("@id", serviceId);
+                cmd.Parameters.AddWithValue("@sid", salonId);
+                con.Open();
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
+        public static DataTable GetBookingsBySalonId(int salonId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+SELECT b.BookingId, b.UserId, b.SalonId, b.Services, b.BookingDate, b.BookingTime, b.TotalAmount,
+       COALESCE(u.Name, 'Guest Customer') AS CustomerName,
+       COALESCE(u.Email, '') AS CustomerEmail,
+       COALESCE(u.MobileNumber, '') AS CustomerPhone,
+       COALESCE(s.SalonName, '') AS SalonName,
+       CASE WHEN b.BookingDate >= CAST(GETDATE() AS DATE) THEN 'Upcoming' ELSE 'Completed' END AS Status
+FROM [dbo].[Booking] b
+LEFT JOIN [dbo].[Users] u ON b.UserId = u.UserId
+LEFT JOIN [dbo].[Salon] s ON b.SalonId = s.SalonId
+WHERE b.SalonId = @sid
+ORDER BY b.BookingDate DESC, b.BookingTime DESC";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    con.Open();
+                    new SqlDataAdapter(cmd).Fill(dt);
+                }
+            }
+            return dt;
+        }
+
+        public static bool DeleteBookingForSalon(int bookingId, int salonId)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                con.Open();
+                using (SqlCommand pCmd = new SqlCommand("DELETE FROM [dbo].[Payments] WHERE BookingId = @bid AND (BookingId IN (SELECT BookingId FROM [dbo].[Booking] WHERE SalonId = @sid))", con))
+                {
+                    pCmd.Parameters.AddWithValue("@bid", bookingId);
+                    pCmd.Parameters.AddWithValue("@sid", salonId);
+                    pCmd.ExecuteNonQuery();
+                }
+                using (SqlCommand cmd = new SqlCommand("DELETE FROM [dbo].[Booking] WHERE BookingId = @bid AND SalonId = @sid", con))
+                {
+                    cmd.Parameters.AddWithValue("@bid", bookingId);
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static DataTable GetPaymentsBySalonId(int salonId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+SELECT p.PaymentId, p.TransactionId, p.BookingId, p.UserId, p.CustomerName, p.CustomerEmail, p.SalonName, p.ServiceName, p.Amount, p.PaymentMethod, p.PaymentDate, p.Status
+FROM [dbo].[Payments] p
+WHERE p.BookingId IN (SELECT BookingId FROM [dbo].[Booking] WHERE SalonId = @sid)
+   OR LOWER(ISNULL(p.SalonName, '')) = LOWER(ISNULL((SELECT TOP 1 SalonName FROM [dbo].[Salon] WHERE SalonId = @sid), ''))
+ORDER BY p.PaymentDate DESC";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    con.Open();
+                    new SqlDataAdapter(cmd).Fill(dt);
+                }
+            }
+            return dt;
+        }
+
+        public static bool UpdatePaymentStatusForSalon(int paymentId, int salonId, string status)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+UPDATE [dbo].[Payments]
+SET Status = @status
+WHERE PaymentId = @pid
+  AND (BookingId IN (SELECT BookingId FROM [dbo].[Booking] WHERE SalonId = @sid)
+       OR LOWER(ISNULL(SalonName, '')) = LOWER(ISNULL((SELECT TOP 1 SalonName FROM [dbo].[Salon] WHERE SalonId = @sid), '')))";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@pid", paymentId);
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    cmd.Parameters.AddWithValue("@status", status);
+                    con.Open();
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static DataTable GetReviewsBySalonId(int salonId)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+SELECT ReviewId, UserId, SalonId, CustomerName, SalonName, Rating, Comment, ReviewDate, Status
+FROM [dbo].[Reviews]
+WHERE SalonId = @sid
+   OR LOWER(ISNULL(SalonName, '')) = LOWER(ISNULL((SELECT TOP 1 SalonName FROM [dbo].[Salon] WHERE SalonId = @sid), ''))
+ORDER BY ReviewDate DESC";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    con.Open();
+                    new SqlDataAdapter(cmd).Fill(dt);
+                }
+            }
+            return dt;
+        }
+
+        public static bool UpdateReviewStatusForSalon(int reviewId, int salonId, string status)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+UPDATE [dbo].[Reviews]
+SET Status = @status
+WHERE ReviewId = @rid
+  AND (SalonId = @sid OR LOWER(ISNULL(SalonName, '')) = LOWER(ISNULL((SELECT TOP 1 SalonName FROM [dbo].[Salon] WHERE SalonId = @sid), '')))";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@rid", reviewId);
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    cmd.Parameters.AddWithValue("@status", status);
+                    con.Open();
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static bool DeleteReviewForSalon(int reviewId, int salonId)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string sql = @"
+DELETE FROM [dbo].[Reviews]
+WHERE ReviewId = @rid
+  AND (SalonId = @sid OR LOWER(ISNULL(SalonName, '')) = LOWER(ISNULL((SELECT TOP 1 SalonName FROM [dbo].[Salon] WHERE SalonId = @sid), '')))";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@rid", reviewId);
+                    cmd.Parameters.AddWithValue("@sid", salonId);
+                    con.Open();
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public static DataTable GetSalonListForLoginHint()
+        {
+            SyncSalonAdmins();
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlDataAdapter da = new SqlDataAdapter(
+                "SELECT s.SalonId, s.SalonName, sa.Email, sa.OwnerName " +
+                "FROM [dbo].[SalonAdmins] sa INNER JOIN [dbo].[Salon] s ON sa.SalonId = s.SalonId ORDER BY s.SalonId", con))
+            {
+                da.Fill(dt);
             }
             return dt;
         }
