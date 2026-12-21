@@ -52,7 +52,7 @@ namespace Stylio_Salon
 
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                lblErrorMessage.Text = "Please enter both Salon Email and Password.";
+                lblErrorMessage.Text = "Please enter your Salon Name / ID / Email and Password.";
                 lblErrorMessage.Visible = true;
                 return;
             }

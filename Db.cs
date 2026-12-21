@@ -197,10 +197,16 @@ SELECT s.[SalonId],
        CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
             THEN LTRIM(RTRIM(s.[Email]))
             ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
-       'salon123',
+       LTRIM(RTRIM(s.[SalonName])) + '123',
        s.[OwnerName]
 FROM [dbo].[Salon] s
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
+
+UPDATE sa
+SET sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123'
+FROM [dbo].[SalonAdmins] sa
+INNER JOIN [dbo].[Salon] s ON sa.[SalonId] = s.[SalonId]
+WHERE sa.[Password] = 'salon123';
 ";
                         using (SqlCommand cmd = new SqlCommand(sql, con))
                         {
@@ -507,6 +513,7 @@ WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[S
             using (SqlConnection con = new SqlConnection(connectionString))
             {
                 string query = "INSERT INTO Salon (OwnerName, PhoneNumber, Email, SalonDescription, Address, OpeningHour, SalonImage, SalonName) " +
+                               "OUTPUT INSERTED.SalonId " +
                                "VALUES (@owner, @phone, @email, @desc, @address, @hour, @image, @salonName)";
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
@@ -519,7 +526,31 @@ WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[S
                     cmd.Parameters.AddWithValue("@image", string.IsNullOrEmpty(salonImage) ? (object)DBNull.Value : salonImage);
                     cmd.Parameters.AddWithValue("@salonName", salonName);
                     con.Open();
-                    return cmd.ExecuteNonQuery() > 0;
+                    object inserted = cmd.ExecuteScalar();
+                    if (inserted == null || inserted == DBNull.Value) return false;
+
+                    int newSalonId = Convert.ToInt32(inserted);
+                    string adminEmail = !string.IsNullOrEmpty(email) ? email.Trim() : ("salon" + newSalonId + "@stylio.com");
+                    string defaultPwd = (salonName != null ? salonName.Trim() : ("Salon" + newSalonId)) + "123";
+
+                    string adminSql = @"
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'SalonAdmins')
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] WHERE SalonId = @sid)
+    BEGIN
+        INSERT INTO [dbo].[SalonAdmins] (SalonId, Email, Password, OwnerName)
+        VALUES (@sid, @aemail, @apwd, @aowner);
+    END
+END";
+                    using (SqlCommand adminCmd = new SqlCommand(adminSql, con))
+                    {
+                        adminCmd.Parameters.AddWithValue("@sid", newSalonId);
+                        adminCmd.Parameters.AddWithValue("@aemail", adminEmail);
+                        adminCmd.Parameters.AddWithValue("@apwd", defaultPwd);
+                        adminCmd.Parameters.AddWithValue("@aowner", ownerName);
+                        adminCmd.ExecuteNonQuery();
+                    }
+                    return true;
                 }
             }
         }
@@ -1629,10 +1660,16 @@ BEGIN
            CASE WHEN s.[Email] IS NOT NULL AND LTRIM(RTRIM(s.[Email])) <> ''
                 THEN LTRIM(RTRIM(s.[Email]))
                 ELSE 'salon' + CAST(s.[SalonId] AS NVARCHAR(20)) + '@stylio.com' END,
-           'salon123',
+           LTRIM(RTRIM(s.[SalonName])) + '123',
            s.[OwnerName]
     FROM [dbo].[Salon] s
     WHERE NOT EXISTS (SELECT 1 FROM [dbo].[SalonAdmins] sa WHERE sa.[SalonId] = s.[SalonId]);
+
+    UPDATE sa
+    SET sa.[Password] = LTRIM(RTRIM(s.[SalonName])) + '123'
+    FROM [dbo].[SalonAdmins] sa
+    INNER JOIN [dbo].[Salon] s ON sa.[SalonId] = s.[SalonId]
+    WHERE sa.[Password] = 'salon123';
 END";
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
@@ -1642,7 +1679,7 @@ END";
             }
         }
 
-        public static DataRow ValidateSalonAdmin(string email, string password)
+        public static DataRow ValidateSalonAdmin(string loginId, string password)
         {
             SyncSalonAdmins();
             DataTable dt = new DataTable();
@@ -1654,11 +1691,16 @@ SELECT TOP 1 sa.SalonAdminId, sa.SalonId, sa.Email,
        s.SalonName, s.SalonImage
 FROM [dbo].[SalonAdmins] sa
 INNER JOIN [dbo].[Salon] s ON sa.SalonId = s.SalonId
-WHERE (LOWER(sa.Email) = LOWER(@email) OR LOWER(ISNULL(s.Email, '')) = LOWER(@email))
+WHERE (
+        LOWER(LTRIM(RTRIM(s.SalonName))) = LOWER(LTRIM(RTRIM(@loginId)))
+     OR CAST(s.SalonId AS NVARCHAR(20)) = LTRIM(RTRIM(@loginId))
+     OR LOWER(sa.Email) = LOWER(LTRIM(RTRIM(@loginId)))
+     OR LOWER(ISNULL(s.Email, '')) = LOWER(LTRIM(RTRIM(@loginId)))
+      )
   AND sa.Password = @password";
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
-                    cmd.Parameters.AddWithValue("@email", email);
+                    cmd.Parameters.AddWithValue("@loginId", loginId);
                     cmd.Parameters.AddWithValue("@password", password);
                     con.Open();
                     new SqlDataAdapter(cmd).Fill(dt);

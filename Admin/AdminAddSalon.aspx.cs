@@ -86,7 +86,9 @@ namespace Stylio_Salon
 
                 if (saved)
                 {
-                    ShowMessage("Salon by '" + Server.HtmlEncode(owner) + "' added successfully!", true);
+                    ShowMessage("Salon '" + Server.HtmlEncode(salonName) + "' added! Auto-created Salon Owner Login — ID: " +
+                        Server.HtmlEncode(salonName) + " (or " + Server.HtmlEncode(email) + ") | Password: " +
+                        Server.HtmlEncode(salonName + "123"), true);
 
                     // Clear inputs
                     txtOwnerName.Text = "";

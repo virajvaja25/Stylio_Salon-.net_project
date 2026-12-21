@@ -27,12 +27,12 @@
 
                 <asp:Panel ID="pnlEmailGroup" runat="server" CssClass="form-group">
                     <asp:Label ID="lblEmail" runat="server" AssociatedControlID="txtEmail"
-                        CssClass="form-label" Text="Salon Email Address" />
+                        CssClass="form-label" Text="Salon Name / Salon ID / Email" />
                     <asp:TextBox ID="txtEmail" runat="server" CssClass="form-input"
-                        TextMode="Email" placeholder="Enter your salon email" />
+                        TextMode="SingleLine" placeholder="Enter Salon Name, Salon ID, or Email" />
                     <asp:RequiredFieldValidator ID="rfvEmail" runat="server"
                         ControlToValidate="txtEmail" CssClass="field-error"
-                        ErrorMessage="Salon email is required." Display="Dynamic" ValidationGroup="SalonLogin" />
+                        ErrorMessage="Salon Name, ID, or Email is required." Display="Dynamic" ValidationGroup="SalonLogin" />
                 </asp:Panel>
 
                 <asp:Panel ID="pnlPasswordGroup" runat="server" CssClass="form-group">
@@ -49,11 +49,11 @@
                     OnClick="btnLogin_Click" ValidationGroup="SalonLogin" />
 
                 <asp:Panel ID="pnlHintBox" runat="server" CssClass="salon-login-hint-box">
-                    <asp:Label ID="lblHintTitle" runat="server" CssClass="salon-login-hint-title" Text="Registered Salon Accounts (Default Password: salon123)" />
+                    <asp:Label ID="lblHintTitle" runat="server" CssClass="salon-login-hint-title" Text="Salon Owner Accounts (Default Password: &lt;Salon Name&gt;123)" />
                     <asp:Repeater ID="rptSalonHints" runat="server">
                         <ItemTemplate>
                             <asp:Label ID="lblHintItem" runat="server" CssClass="salon-login-hint-item"
-                                Text='<%# Eval("SalonName") + " — " + Eval("Email") %>' />
+                                Text='<%# "ID: " + Eval("SalonName") + " (or #" + Eval("SalonId") + ") | Pwd: " + Eval("SalonName") + "123" %>' />
                         </ItemTemplate>
                     </asp:Repeater>
                 </asp:Panel>
