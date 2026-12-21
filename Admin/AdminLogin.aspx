@@ -25,7 +25,7 @@
                     <asp:Label ID="lblEmail" runat="server" AssociatedControlID="txtEmail"
                         CssClass="form-label" Text="Email Address" />
                     <asp:TextBox ID="txtEmail" runat="server" CssClass="form-input"
-                        TextMode="Email" placeholder="Enter Your Email" />
+                        TextMode="SingleLine" placeholder="Enter Email, Salon Name, or ID" />
                     <asp:RequiredFieldValidator ID="rfvEmail" runat="server"
                         ControlToValidate="txtEmail" CssClass="field-error"
                         ErrorMessage="Email is required." Display="Dynamic" ValidationGroup="AdminLogin" />

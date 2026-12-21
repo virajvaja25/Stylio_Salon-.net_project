@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Web;
 using System.Web.UI;
 
@@ -61,8 +62,22 @@ namespace Stylio_Salon
             }
             else
             {
-                lblErrorMessage.Text = "Invalid Admin ID or Password. Please try again.";
-                lblErrorMessage.Visible = true;
+                DataRow salonAdmin = Db.ValidateSalonAdmin(emailOrId, password);
+                if (salonAdmin != null)
+                {
+                    Session["IsSalonAdminLoggedIn"] = true;
+                    Session["SalonAdminId"] = Convert.ToInt32(salonAdmin["SalonId"]);
+                    Session["SalonAdminName"] = salonAdmin["OwnerName"].ToString();
+                    Session["SalonAdminSalonName"] = salonAdmin["SalonName"].ToString();
+                    Session["SalonAdminEmail"] = salonAdmin["Email"].ToString();
+
+                    Response.Redirect("~/SalonAdmin/SalonDashboard.aspx");
+                }
+                else
+                {
+                    lblErrorMessage.Text = "Invalid Admin ID or Password. Please try again.";
+                    lblErrorMessage.Visible = true;
+                }
             }
         }
     }
