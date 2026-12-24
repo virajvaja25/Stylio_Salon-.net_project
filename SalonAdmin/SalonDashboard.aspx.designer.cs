@@ -38,7 +38,6 @@ namespace Stylio_Salon
         protected global::System.Web.UI.WebControls.Panel pnlTopbar;
         protected global::System.Web.UI.WebControls.Panel pnlTopbarLeft;
         protected global::System.Web.UI.WebControls.Label lblTopbarSalonName;
-        protected global::System.Web.UI.WebControls.Label lblTopbarSalonSub;
         protected global::System.Web.UI.WebControls.Panel pnlProfileWidget;
         protected global::System.Web.UI.WebControls.Panel pnlAvatarCircle;
         protected global::System.Web.UI.WebControls.Image imgAdminAvatar;

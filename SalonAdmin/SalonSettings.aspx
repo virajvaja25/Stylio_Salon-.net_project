@@ -61,8 +61,7 @@
             <asp:Panel ID="pnlMainArea" runat="server" CssClass="admin-main-area">
                 <asp:Panel ID="pnlTopbar" runat="server" CssClass="admin-topbar">
                     <asp:Panel ID="pnlTopbarLeft" runat="server" CssClass="salon-topbar-title-wrap">
-                        <asp:Label ID="lblTopbarSalonName" runat="server" CssClass="salon-topbar-salon-name" Text="My Salon" />
-                        <asp:Label ID="lblTopbarSalonSub" runat="server" CssClass="salon-topbar-subtitle" Text="Salon Owner Account &amp; Password Settings" />
+                        <asp:Label ID="lblTopbarSalonName" runat="server" CssClass="salon-topbar-salon-name" Text="Salon Owner Panel" />
                     </asp:Panel>
                     <asp:Panel ID="pnlProfileWidget" runat="server" CssClass="admin-profile-widget">
                         <asp:Panel ID="pnlAvatarCircle" runat="server" CssClass="admin-avatar-circle">

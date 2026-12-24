@@ -42,7 +42,7 @@ namespace Stylio_Salon
 
             ViewState["CurrentSalonImage"] = img;
 
-            lblTopbarSalonName.Text = salonName;
+            lblTopbarSalonName.Text = salonName + " — Salon Owner Panel";
             lblAdminName.Text = !string.IsNullOrEmpty(ownerName) ? ownerName : "Owner";
 
             lblPreviewName.Text = salonName;

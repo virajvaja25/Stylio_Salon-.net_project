@@ -35,7 +35,7 @@ namespace Stylio_Salon
             {
                 string salonName = salon["SalonName"].ToString();
                 Session["SalonAdminSalonName"] = salonName;
-                lblTopbarSalonName.Text = salonName;
+                lblTopbarSalonName.Text = salonName + " — Salon Owner Panel";
                 lblOverviewSalonName.Text = salonName;
                 lblOverviewAddress.Text = "Location: " + salon["Address"].ToString() + " | Phone: " + salon["PhoneNumber"].ToString();
                 lblOverviewHours.Text = "Opening Hours: " + salon["OpeningHour"].ToString();

@@ -22,7 +22,7 @@ namespace Stylio_Salon
 
             if (!IsPostBack)
             {
-                lblTopbarSalonName.Text = Session["SalonAdminSalonName"] != null ? Session["SalonAdminSalonName"].ToString() : "My Salon";
+                lblTopbarSalonName.Text = (Session["SalonAdminSalonName"] != null ? Session["SalonAdminSalonName"].ToString() : "My Salon") + " — Salon Owner Panel";
                 lblAdminName.Text = Session["SalonAdminName"] != null ? Session["SalonAdminName"].ToString() : "Owner";
                 BindReviews();
             }
