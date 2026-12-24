@@ -227,3 +227,103 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Table Card & Proper Table Formatting (matching Admin.css) ---------- */
+.admin-table-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2D9CD;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    margin-bottom: 30px;
+}
+
+.admin-table-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 24px;
+    background-color: #FFFFFF;
+    border-bottom: 1px solid #ECE5DB;
+}
+
+.admin-table-card-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1A1A1A;
+}
+
+.admin-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    background-color: #FFFFFF;
+}
+
+.admin-table thead th {
+    padding: 14px 20px;
+    background-color: #FAF7F2;
+    border-bottom: 1px solid #ECE5DB;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #333333;
+    white-space: nowrap;
+}
+
+.admin-table tbody td {
+    padding: 14px 20px;
+    border-bottom: 1px solid #EFEAE3;
+    font-size: 14px;
+    color: #241608;
+    vertical-align: middle;
+}
+
+.admin-table tbody tr:hover {
+    background-color: #FAF7F2;
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.admin-status-active,
+.admin-status-completed {
+    background-color: #E8F5E9;
+    color: #1E7E34;
+    border: 1px solid #C8E6C9;
+}
+
+.admin-status-cancelled {
+    background-color: #FDECEA;
+    color: #B71C1C;
+    border: 1px solid #F5C6CB;
+}
+
+.link-accent {
+    color: #A9824D;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.link-accent:hover {
+    text-decoration: underline;
+}
